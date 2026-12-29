@@ -1,0 +1,55 @@
+name: Claim issue
+
+# Lets anyone pick up an open issue: comment "/take" to be assigned, "/drop" to give it back.
+# Uses only the event payload (no checkout), and comment text is passed as data via env.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: claim-${{ github.event.issue.number }}
+
+jobs:
+  claim:
+    if: >-
+      !github.event.issue.pull_request && github.event.issue.state == 'open' &&
+      (startsWith(github.event.comment.body, '/take') || startsWith(github.event.comment.body, '/drop'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign or unassign
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          LOGIN: ${{ github.event.comment.user.login }}
+          BODY: ${{ github.event.comment.body }}
+        run: |
+          say() { gh issue comment "$ISSUE" --body "$1"; }
+          command=$(printf '%s' "$BODY" | head -n1 | tr -d '\r' | awk '{print $1}')
+          # Read the current state: the event payload may be out of date by now.
+          assignees=$(gh issue view "$ISSUE" --json assignees --jq '.assignees[].login')
+          labels=$(gh issue view "$ISSUE" --json labels --jq '.labels[].name')
+
+          case "$command" in
+            /take)
+              if grep -qxF "$LOGIN" <<< "$assignees"; then
+                say "@$LOGIN this one is already yours."
+              elif [ -n "$assignees" ]; then
+                say "@$LOGIN someone is already working on this. Please pick another [open issue](https://github.com/$GH_REPO/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22%2C%22help+wanted%22)."
+              elif ! grep -qxE 'good first issue|help wanted' <<< "$labels"; then
+                say "@$LOGIN thanks! This issue still needs a maintainer to confirm the approach, so please describe your plan here first."
+              else
+                gh issue edit "$ISSUE" --add-assignee "$LOGIN"
+                say "@$LOGIN it's yours, thank you! Open a pull request with \`Closes #$ISSUE\` when you're ready. The [contributing guide](https://github.com/$GH_REPO/blob/main/CONTRIBUTING.md) covers setup. If your plans change, comment \`/drop\`."
+              fi
+              ;;
+            /drop)
+              if grep -qxF "$LOGIN" <<< "$assignees"; then
+                gh issue edit "$ISSUE" --remove-assignee "$LOGIN"
+                say "Thanks for letting us know, @$LOGIN. This issue is free to take again."
+              fi
+              ;;
+          esac

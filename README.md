@@ -126,7 +126,7 @@ LinkForge also includes a built-in demo mode that turns an install into a safe, 
 
 Contributions of all kinds are welcome: code, translations, docs, bug reports, and ideas.
 
-**New here?** Browse the [good first issues](https://github.com/sanmaxdev/linkforge/labels/good%20first%20issue) for small, well-scoped tasks to get you started. Areas where help is especially welcome:
+**New here?** Browse the [good first issues](https://github.com/sanmaxdev/linkforge/labels/good%20first%20issue) for small, well-scoped tasks to get you started, and comment `/take` on one to have it assigned to you. Areas where help is especially welcome:
 
 - **Translations:** LinkForge ships English and Spanish (`lang/*.json`) and is built for i18n. Adding a new language, or wrapping more of the UI for translation, is a great first PR.
 - **Tests:** broaden coverage of the link, analytics, and admin flows.

@@ -9,6 +9,20 @@ features, docs, and translations.
 - Be respectful — this project follows a [Code of Conduct](CODE_OF_CONDUCT.md).
 - For anything non-trivial, open an issue first to discuss the approach before you start.
 
+## Picking something to work on
+
+1. Find an unassigned issue labelled
+   [good first issue](https://github.com/sanmaxdev/linkforge/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22)
+   or [help wanted](https://github.com/sanmaxdev/linkforge/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22help+wanted%22).
+2. Comment `/take` on it. You are assigned automatically, so there is no need to wait for a reply.
+3. Open your pull request when it is ready. A draft PR is welcome if you want early feedback.
+
+If your plans change, comment `/drop` so someone else can pick it up. An issue with no activity for
+two weeks may be given to someone else.
+
+Have a different idea? Open an issue first, so we can agree on the approach before you spend time on it.
+Small fixes such as typos can go straight to a pull request.
+
 ## Development setup
 
 ```bash
@@ -47,7 +61,10 @@ npm run build            # assets must compile
 1. Fork the repo and create a branch from `main` (e.g. `fix/redirect-loop` or `feat/qr-templates`).
 2. Make your change, with tests and formatting.
 3. Open a PR against `main`. Fill in the PR template.
-4. CI (tests + lint + assets build) must pass, and a maintainer must approve before merge. `main` is
+4. CI runs automatically on every push to your PR. If your GitHub account is brand new, GitHub asks a
+   maintainer to approve the first run. You can also use CI if you cannot run some checks locally: just
+   say so in the PR.
+5. CI (tests + lint + assets build) must pass, and a maintainer must approve before merge. `main` is
    protected — changes land only through reviewed PRs.
 
 ## Releasing (maintainers)
