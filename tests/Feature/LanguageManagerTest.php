@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
+use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -209,5 +210,21 @@ class LanguageManagerTest extends TestCase
         $this->assertIsArray($en);
         $this->assertArrayHasKey('Dashboard', $en);
         $this->assertSame('Dashboard', $en['Dashboard']);
+    }
+
+    public function test_rescan_keeps_keys_used_through_a_variable_and_drops_stale_ones(): void
+    {
+        // The support form prints these with __($label), so no __('...') call names them.
+        $labels = array_values([...Ticket::CATEGORIES, ...Ticket::PRIORITIES]);
+        $stale = 'No longer used anywhere in the app';
+        file_put_contents(lang_path('en.json'), json_encode(array_combine([...$labels, $stale], [...$labels, $stale])));
+
+        $this->actingAs($this->admin())->post(route('admin.languages.scan'))->assertRedirect();
+
+        $en = json_decode((string) file_get_contents(lang_path('en.json')), true);
+        foreach ($labels as $label) {
+            $this->assertArrayHasKey($label, $en);
+        }
+        $this->assertArrayNotHasKey($stale, $en);
     }
 }
