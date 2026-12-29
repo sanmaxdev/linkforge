@@ -172,7 +172,7 @@
                     {{-- Crypto --}}
                     <div data-fields="crypto" @class(['grid gap-3 sm:grid-cols-2', 'hidden' => $type !== 'crypto'])>
                         <select data-field="coin" class="lf-input">
-                            @foreach (['bitcoin' => 'Bitcoin', 'ethereum' => 'Ethereum', 'litecoin' => 'Litecoin'] as $k => $l)
+                            @foreach (['bitcoin' => 'Bitcoin', 'ethereum' => 'Ethereum', 'litecoin' => 'Litecoin', 'nano' => 'Nano'] as $k => $l)
                                 <option value="{{ $k }}" @selected(($data['coin'] ?? 'bitcoin') === $k)>{{ $l }}</option>
                             @endforeach
                         </select>
