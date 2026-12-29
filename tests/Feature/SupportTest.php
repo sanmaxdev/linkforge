@@ -25,6 +25,33 @@ class SupportTest extends TestCase
         $this->actingAs($user)->get(route('support.create'))->assertOk()->assertSee('New support ticket');
     }
 
+    public function test_support_create_uses_translations(): void
+    {
+        $user = User::factory()->create(['settings' => ['locale' => 'es']]);
+
+        $translator = app('translator');
+        $translator->load('*', '*', 'es');
+        $translator->addLines([
+            '*.New ticket' => 'Translated ticket title',
+            '*.New support ticket' => 'Translated ticket heading',
+            '*.Subject' => 'Translated subject',
+            '*.Briefly, what do you need help with?' => 'Translated subject prompt',
+            '*.Feature request' => 'Translated feature request',
+            '*.Normal' => 'Translated normal priority',
+            '*.Submit ticket' => 'Translated submit button',
+        ], 'es');
+
+        $this->actingAs($user)->get(route('support.create'))
+            ->assertOk()
+            ->assertSee('Translated ticket title')
+            ->assertSee('Translated ticket heading')
+            ->assertSee('Translated subject')
+            ->assertSee('placeholder="Translated subject prompt"', false)
+            ->assertSee('Translated feature request')
+            ->assertSee('Translated normal priority')
+            ->assertSee('Translated submit button');
+    }
+
     public function test_user_can_open_a_ticket(): void
     {
         $user = User::factory()->create();
