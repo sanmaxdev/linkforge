@@ -76,7 +76,7 @@ class AiTest extends TestCase
 
     public function test_ai_endpoints_are_unavailable_without_a_key(): void
     {
-        config(['linkforge.ai.key' => null]);
+        config(['linkforge.ai.key' => null, 'linkforge.ai.openrouter.key' => null]);
         Http::fake();
 
         $user = User::factory()->create(['ai_credits' => 10]);

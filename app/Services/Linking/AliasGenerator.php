@@ -2,6 +2,8 @@
 
 namespace App\Services\Linking;
 
+use App\Models\BioPage;
+use App\Models\Domain;
 use App\Models\Link;
 use App\Models\Setting;
 
@@ -45,7 +47,32 @@ class AliasGenerator
 
     public function taken(int $domainId, string $alias): bool
     {
-        return Link::where('domain_id', $domainId)->where('alias', $alias)->exists();
+        return Link::where('domain_id', $domainId)->where('alias', $alias)->exists()
+            || $this->claimedByBioPage($alias, $domainId);
+    }
+
+    /**
+     * Links and bio pages share the root path (/{alias}) and links are resolved first,
+     * so a link must never reuse a bio page's slug: it would silently replace that page.
+     *
+     * Platform domains are shared, so any user's page counts there. A customer's own
+     * domain is theirs to use, so only their own pages count on it.
+     */
+    public function claimedByBioPage(string $alias, int $domainId): bool
+    {
+        $ownerId = Domain::whereKey($domainId)->value('user_id');
+
+        return BioPage::whereRaw('LOWER(slug) = ?', [strtolower($alias)])
+            ->when($ownerId, fn ($q) => $q->where('user_id', $ownerId))
+            ->exists();
+    }
+
+    /** The reverse check: is this bio page slug already used by a link that would win over it? */
+    public function claimedByLink(string $slug, int $userId): bool
+    {
+        return Link::whereRaw('LOWER(alias) = ?', [strtolower($slug)])
+            ->whereHas('domain', fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $userId))
+            ->exists();
     }
 
     public function isReserved(string $alias): bool
@@ -83,7 +110,7 @@ class AliasGenerator
             ->when($ignoreLinkId, fn ($q) => $q->where('id', '!=', $ignoreLinkId))
             ->exists();
 
-        if ($exists) {
+        if ($exists || $this->claimedByBioPage($alias, $domainId)) {
             return 'That alias is already taken.';
         }
 
