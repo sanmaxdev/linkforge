@@ -28,6 +28,9 @@ jobs:
           BODY: ${{ github.event.comment.body }}
         run: |
           say() { gh issue comment "$ISSUE" --body "$1"; }
+          # The API, not "gh issue edit": that only accepts people who already have repo access.
+          # Prints the resulting assignees, because GitHub ignores a name it can't assign.
+          assign() { gh api -X "$1" "repos/$GH_REPO/issues/$ISSUE/assignees" -f "assignees[]=$LOGIN" --jq '.assignees[].login'; }
           command=$(printf '%s' "$BODY" | head -n1 | tr -d '\r' | awk '{print $1}')
           # Read the current state: the event payload may be out of date by now.
           assignees=$(gh issue view "$ISSUE" --json assignees --jq '.assignees[].login')
@@ -41,14 +44,15 @@ jobs:
                 say "@$LOGIN someone is already working on this. Please pick another [open issue](https://github.com/$GH_REPO/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22%2C%22help+wanted%22)."
               elif ! grep -qxE 'good first issue|help wanted' <<< "$labels"; then
                 say "@$LOGIN thanks! This issue still needs a maintainer to confirm the approach, so please describe your plan here first."
-              else
-                gh issue edit "$ISSUE" --add-assignee "$LOGIN"
+              elif assign POST | grep -qxF "$LOGIN"; then
                 say "@$LOGIN it's yours, thank you! Open a pull request with \`Closes #$ISSUE\` when you're ready. The [contributing guide](https://github.com/$GH_REPO/blob/main/CONTRIBUTING.md) covers setup. If your plans change, comment \`/drop\`."
+              else
+                say "@$LOGIN thanks! I couldn't assign this automatically, but it's yours. A maintainer will update the issue."
               fi
               ;;
             /drop)
               if grep -qxF "$LOGIN" <<< "$assignees"; then
-                gh issue edit "$ISSUE" --remove-assignee "$LOGIN"
+                assign DELETE > /dev/null
                 say "Thanks for letting us know, @$LOGIN. This issue is free to take again."
               fi
               ;;
