@@ -153,6 +153,9 @@ function init(root) {
     const blockLabel = { link: 'Link', featured: 'Featured link', heading: 'Heading', text: 'Text', image: 'Image', divider: 'Divider', phone: 'Phone', email: 'Email', whatsapp: 'WhatsApp', video: 'Video', embed: 'Embed', map: 'Map', countdown: 'Countdown', faq: 'FAQ', product: 'Product', newsletter: 'Newsletter', contact: 'Contact form', rss: 'RSS feed', tagline: 'Tagline', html: 'HTML', vcard: 'vCard', carousel: 'Carousel', chat: 'Live chat', paypal: 'PayPal', audio: 'Audio', pdf: 'PDF', videofile: 'Video file', spacer: 'Spacer', gallery: 'Gallery', apps: 'App buttons', testimonial: 'Testimonial' };
     const fileBlocks = ['audio', 'pdf', 'videofile'];
 
+    // Saved values are user input: escape them before they go into innerHTML.
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
     function renderBlocks() {
         const wrap = $('#bio-blocks-list');
         wrap.innerHTML = '';
@@ -164,8 +167,8 @@ function init(root) {
             const card = document.createElement('div');
             card.className = 'rounded-xl border border-slate-200 bg-white p-3';
             const fields = (blockFields[blk.type] || blockFields.link).map(([key, type, ph]) => {
-                const val = (blk[key] || '').replace(/"/g, '&quot;');
-                if (type === 'textarea') return `<textarea data-block-index="${i}" data-block-field="${key}" rows="2" class="lf-input mt-2" placeholder="${ph}">${blk[key] || ''}</textarea>`;
+                const val = esc(blk[key]);
+                if (type === 'textarea') return `<textarea data-block-index="${i}" data-block-field="${key}" rows="2" class="lf-input mt-2" placeholder="${ph}">${val}</textarea>`;
                 if (type.startsWith('select:')) {
                     const opts = type.slice(7).split(',').map((o) => { const [v, l] = o.split('|'); return `<option value="${v}" ${blk[key] === v ? 'selected' : ''}>${l || v}</option>`; }).join('');
                     return `<select data-block-index="${i}" data-block-field="${key}" class="lf-input mt-2">${opts}</select>`;
@@ -195,10 +198,10 @@ function init(root) {
         social.forEach((s, i) => {
             const row = document.createElement('div');
             row.className = 'flex items-center gap-2';
-            const opts = socialOptions.map((o) => `<option value="${o.key}" ${o.key === s.platform ? 'selected' : ''}>${o.label}</option>`).join('');
-            row.innerHTML = `<img src="${socialIcon(s.platform)}" alt="" class="h-5 w-5 shrink-0">
+            const opts = socialOptions.map((o) => `<option value="${esc(o.key)}" ${o.key === s.platform ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+            row.innerHTML = `<img src="${esc(socialIcon(s.platform))}" alt="" class="h-5 w-5 shrink-0">
                 <select data-social-index="${i}" data-social-field="platform" class="lf-input w-36">${opts}</select>
-                <input data-social-index="${i}" data-social-field="url" type="url" value="${(s.url || '').replace(/"/g, '&quot;')}" class="lf-input flex-1" placeholder="https://">
+                <input data-social-index="${i}" data-social-field="url" type="url" value="${esc(s.url)}" class="lf-input flex-1" placeholder="https://">
                 <button type="button" data-social-del="${i}" class="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Remove">&times;</button>`;
             wrap.appendChild(row);
         });
@@ -211,7 +214,7 @@ function init(root) {
         const q = (filter || '').trim().toLowerCase();
         const matches = socialOptions.filter((o) => o.label.toLowerCase().includes(q) || o.key.includes(q));
         box.innerHTML = matches.length
-            ? matches.map((o) => `<button type="button" data-social-pick="${o.key}" class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-slate-700 transition hover:bg-brand-50"><img src="${o.icon}" alt="" class="h-4 w-4 shrink-0">${o.label}</button>`).join('')
+            ? matches.map((o) => `<button type="button" data-social-pick="${esc(o.key)}" class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-slate-700 transition hover:bg-brand-50"><img src="${esc(o.icon)}" alt="" class="h-4 w-4 shrink-0">${esc(o.label)}</button>`).join('')
             : '<p class="px-2.5 py-3 text-sm text-slate-400">No platforms found.</p>';
     }
     function openSocialPicker() {

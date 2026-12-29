@@ -40,7 +40,7 @@ class BioController extends Controller
             return back()->withInput()->with('error', "You've reached your plan's bio page limit. Upgrade to add more.");
         }
 
-        $data = $this->validateBio($request, null);
+        $data = $this->validateBio($request);
         $page = $request->user()->bioPages()->create($this->attributes($request, $data, null));
         $this->syncBlocks($request, $page);
 
@@ -58,7 +58,7 @@ class BioController extends Controller
     {
         abort_unless((int) $bioPage->user_id === (int) $request->user()->id, 403);
 
-        $data = $this->validateBio($request, $bioPage->id);
+        $data = $this->validateBio($request, $bioPage);
         $bioPage->update($this->attributes($request, $data, $bioPage));
         $this->syncBlocks($request, $bioPage);
 
@@ -320,10 +320,10 @@ class BioController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validateBio(Request $request, ?int $ignoreId): array
+    private function validateBio(Request $request, ?BioPage $existing = null): array
     {
         $data = $request->validate([
-            'slug' => ['required', 'string', 'max:120', 'regex:/^[A-Za-z0-9\-_]+$/', Rule::unique('bio_pages', 'slug')->ignore($ignoreId)],
+            'slug' => ['required', 'string', 'max:120', 'regex:/^[A-Za-z0-9\-_]+$/', Rule::unique('bio_pages', 'slug')->ignore($existing?->id)],
             'title' => ['nullable', 'string', 'max:150'],
             'design' => ['nullable', 'string', 'max:8192'],
             'settings' => ['nullable', 'string', 'max:8192'],
@@ -334,6 +334,11 @@ class BioController extends Controller
 
         if ($this->aliases->isReserved($data['slug'])) {
             throw ValidationException::withMessages(['slug' => 'That handle is reserved. Please choose another.']);
+        }
+
+        // Only when the slug changes, so a page that already clashes can still be edited.
+        if ($data['slug'] !== $existing?->slug && $this->aliases->claimedByLink($data['slug'], $request->user()->id)) {
+            throw ValidationException::withMessages(['slug' => 'That handle is already taken.']);
         }
 
         return $data;
