@@ -124,6 +124,14 @@ function init(root) {
     const enc = encodeURIComponent;
     const esc = (v) => String(v ?? '').replace(/([\\;,:"])/g, '\\$1');
 
+    // An amount typed in XNO as an integer string of raw, with string arithmetic
+    // (30 decimals do not fit a float); '' when empty, invalid or zero
+    function xnoToRaw(value) {
+        const m = /^(\d*)(?:[.,](\d{0,30}))?$/.exec(String(value ?? '').trim());
+        if (!m || (!m[1] && !m[2])) return '';
+        return (m[1] + (m[2] || '').padEnd(30, '0')).replace(/^0+/, '');
+    }
+
     function encode(type, d) {
         switch (type) {
             case 'link': return d.url || '';
@@ -134,7 +142,12 @@ function init(root) {
             case 'whatsapp': return `https://wa.me/${(d.phone || '').replace(/[^0-9]/g, '')}${d.message ? '?text=' + enc(d.message) : ''}`;
             case 'wifi': return `WIFI:T:${d.encryption || 'WPA'};S:${esc(d.ssid)};P:${esc(d.password)};${d.hidden ? 'H:true;' : ''};`;
             case 'geo': return `geo:${d.lat || 0},${d.lng || 0}`;
-            case 'crypto': return `${d.coin || 'bitcoin'}:${d.address || ''}${d.amount ? '?amount=' + d.amount : ''}`;
+            case 'crypto': {
+                const coin = d.coin || 'bitcoin';
+                // Nano's URI takes the amount in raw (1 XNO = 10^30 raw)
+                const amount = coin === 'nano' ? xnoToRaw(d.amount) : d.amount;
+                return `${coin}:${d.address || ''}${amount ? '?amount=' + amount : ''}`;
+            }
             case 'vcard': return ['BEGIN:VCARD', 'VERSION:3.0', `N:${d.last_name || ''};${d.first_name || ''}`, `FN:${[d.first_name, d.last_name].filter(Boolean).join(' ')}`, d.org && `ORG:${d.org}`, d.title && `TITLE:${d.title}`, d.phone && `TEL;TYPE=CELL:${d.phone}`, d.email && `EMAIL:${d.email}`, d.website && `URL:${d.website}`, d.address && `ADR:;;${d.address}`, 'END:VCARD'].filter(Boolean).join('\n');
             case 'event': return ['BEGIN:VEVENT', d.summary && `SUMMARY:${d.summary}`, d.location && `LOCATION:${d.location}`, d.start && `DTSTART:${d.start.replace(/[-:]/g, '')}00`, d.end && `DTEND:${d.end.replace(/[-:]/g, '')}00`, 'END:VEVENT'].filter(Boolean).join('\n');
             default: return d.url || '';

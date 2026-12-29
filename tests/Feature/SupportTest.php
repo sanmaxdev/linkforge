@@ -25,6 +25,45 @@ class SupportTest extends TestCase
         $this->actingAs($user)->get(route('support.create'))->assertOk()->assertSee('New support ticket');
     }
 
+    public function test_support_index_uses_translations(): void
+    {
+        $this->freezeTime();
+        $user = User::factory()->create(['settings' => ['locale' => 'es']]);
+
+        // setLoaded() rather than addLines(): some of these keys end in a period, which addLines() treats as nesting.
+        app('translator')->setLoaded(['*' => ['*' => ['es' => [
+            'Support' => 'Translated support',
+            'Need a hand? Open a ticket and our team will get back to you.' => 'Translated intro',
+            'New ticket' => 'Translated new ticket',
+            'No tickets yet' => 'Translated empty heading',
+            'When you need help, open a ticket and track the conversation here.' => 'Translated empty text',
+            'Open your first ticket' => 'Translated first ticket',
+            'Feature request' => 'Translated feature request',
+            'updated :time' => ':time translated update',
+            'New reply from support' => 'Translated new reply',
+        ]]]]);
+
+        $this->actingAs($user)->get(route('support.index'))
+            ->assertOk()
+            ->assertSee('<title>Translated support', false)
+            ->assertSee('Translated support</h1>', false)
+            ->assertSee('Translated intro')
+            ->assertSee('Translated new ticket')
+            ->assertSee('Translated empty heading')
+            ->assertSee('Translated empty text')
+            ->assertSee('Translated first ticket');
+
+        $user->tickets()->create([
+            'subject' => 'Bulk export', 'status' => 'answered', 'category' => 'feature',
+            'last_reply_at' => now()->subHours(2), 'last_reply_by' => 'admin',
+        ]);
+
+        $this->actingAs($user)->get(route('support.index'))
+            ->assertOk()
+            ->assertSee('Translated feature request · hace 2 horas translated update')
+            ->assertSee('title="Translated new reply"', false);
+    }
+
     public function test_support_create_uses_translations(): void
     {
         $user = User::factory()->create(['settings' => ['locale' => 'es']]);

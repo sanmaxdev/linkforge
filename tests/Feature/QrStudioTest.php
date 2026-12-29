@@ -123,6 +123,31 @@ class QrStudioTest extends TestCase
         $this->assertSame(2, $user->qrCodes()->where('is_dynamic', true)->count());
     }
 
+    public function test_nano_crypto_qr_is_saved_and_stays_selected(): void
+    {
+        $user = User::factory()->create();
+        $address = 'nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3';
+        // 1.5 XNO in raw (1 XNO = 10^30 raw), as the builder writes it
+        $content = "nano:{$address}?amount=1500000000000000000000000000000";
+
+        $this->actingAs($user)->post('/qr', [
+            'name' => 'Tip jar',
+            'type' => 'crypto',
+            'content' => $content,
+            'data' => json_encode(['coin' => 'nano', 'address' => $address, 'amount' => '1.5']),
+            'design' => json_encode(['dotsType' => 'square']),
+        ])->assertRedirect(route('qr.index'));
+
+        $qr = QrCode::where('user_id', $user->id)->firstOrFail();
+        $this->assertSame('crypto', $qr->type);
+        $this->assertSame($content, $qr->content);
+        $this->assertSame('nano', $qr->data['coin']);
+
+        $this->actingAs($user)->get(route('qr.edit', $qr))
+            ->assertOk()
+            ->assertSee('value="nano" selected', false);
+    }
+
     public function test_qr_studio_is_owner_only(): void
     {
         $owner = User::factory()->create();
