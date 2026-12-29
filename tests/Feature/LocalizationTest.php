@@ -66,6 +66,28 @@ class LocalizationTest extends TestCase
             ->assertSee('Cerrar sesión'); // Log out
     }
 
+    public function test_account_profile_form_translates_for_user_locale(): void
+    {
+        $user = User::factory()->create(['settings' => ['locale' => 'es']]);
+
+        $this->actingAs($user)->get(route('account'))
+            ->assertOk()
+            ->assertSee('Foto de perfil')
+            ->assertSee('PNG, JPG, GIF o WebP de hasta 4 MB. La imagen se ajusta automáticamente a un formato cuadrado.')
+            ->assertSee('Elegir imagen')
+            ->assertSee('Vista previa del avatar')
+            ->assertSee('Información del perfil')
+            ->assertSee('Nombre')
+            ->assertSee('Correo electrónico')
+            ->assertSee('Guardar perfil')
+            ->assertSee('Eliminar cuenta')
+            ->assertSee('Confirma tu contraseña')
+            ->assertSee('data-confirm-ok="Eliminar mi cuenta"', false)
+            ->assertSee('Esto elimina permanentemente tu cuenta y todo su contenido. Esta acción no se puede deshacer.')
+            ->assertDontSee('Save profile')
+            ->assertDontSee('Delete my account');
+    }
+
     public function test_switch_persists_user_choice_and_sets_cookie(): void
     {
         $user = User::factory()->create();
