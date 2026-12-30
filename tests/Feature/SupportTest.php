@@ -64,6 +64,21 @@ class SupportTest extends TestCase
             ->assertSee('title="Translated new reply"', false);
     }
 
+    public function test_ticket_status_badge_uses_translations(): void
+    {
+        app()->setLocale('es');
+        app('translator')->setLoaded(['*' => ['*' => ['es' => [
+            'Open' => 'Translated open',
+            'Answered' => 'Translated answered',
+            'Closed' => 'Translated closed',
+            'Unknown' => 'Translated unknown',
+        ]]]]);
+
+        foreach (['open', 'answered', 'closed', 'unknown'] as $status) {
+            $this->view('partials.ticket-status', ['status' => $status])->assertSee("Translated {$status}");
+        }
+    }
+
     public function test_support_create_uses_translations(): void
     {
         $user = User::factory()->create(['settings' => ['locale' => 'es']]);
