@@ -116,6 +116,55 @@ class QrBioPixelTest extends TestCase
         $this->assertDatabaseMissing('bio_pages', ['slug' => 'admin']);
     }
 
+    public function test_bio_list_uses_the_users_language(): void
+    {
+        $user = User::factory()->create(['settings' => ['locale' => 'es']]);
+
+        // setLoaded() rather than addLines(): some of these keys end in a period, which addLines() treats as nesting.
+        app('translator')->setLoaded(['*' => ['*' => ['es' => [
+            'Bio pages' => 'Translated title',
+            'New bio page' => 'Translated new page',
+            'No bio pages yet' => 'Translated empty heading',
+            'Build a link-in-bio page to gather all your links in one branded place.' => 'Translated empty text',
+            'Create a bio page' => 'Translated first page',
+            'Published' => 'Translated published',
+            'Draft' => 'Translated draft',
+            ':count views' => 'Translated views: :count',
+            'Edit' => 'Translated edit',
+            'Analytics' => 'Translated analytics',
+            'Leads' => 'Translated leads',
+            'View' => 'Translated open',
+            'Delete' => 'Translated delete',
+            'Delete this bio page?' => 'Translated question',
+            'Delete page' => 'Translated confirm',
+        ]]]]);
+
+        $this->actingAs($user)->get(route('bio.index'))
+            ->assertOk()
+            ->assertSee('<title>Translated title', false)
+            ->assertSee('Translated title</h1>', false)
+            ->assertSee('Translated new page')
+            ->assertSee('Translated empty heading')
+            ->assertSee('Translated empty text')
+            ->assertSee('Translated first page');
+
+        BioPage::create(['user_id' => $user->id, 'slug' => 'my-shop', 'title' => 'My shop', 'is_published' => true, 'views' => 1234]);
+        BioPage::create(['user_id' => $user->id, 'slug' => 'my-draft', 'title' => 'My draft', 'is_published' => false]);
+
+        $this->actingAs($user)->get(route('bio.index'))
+            ->assertOk()
+            ->assertSee('Translated published')
+            ->assertSee('Translated draft')
+            ->assertSee('Translated views: 1,234')
+            ->assertSee('Translated edit')
+            ->assertSee('title="Translated analytics"', false)
+            ->assertSee('title="Translated leads"', false)
+            ->assertSee('title="Translated open"', false)
+            ->assertSee('title="Translated delete"', false)
+            ->assertSee('data-confirm="Translated question"', false)
+            ->assertSee('data-confirm-ok="Translated confirm"', false);
+    }
+
     public function test_published_bio_renders_publicly_and_counts_views(): void
     {
         $user = User::factory()->create();
