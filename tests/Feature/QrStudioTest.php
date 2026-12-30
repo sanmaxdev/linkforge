@@ -148,6 +148,65 @@ class QrStudioTest extends TestCase
             ->assertSee('value="nano" selected', false);
     }
 
+    public function test_qr_list_uses_the_users_language(): void
+    {
+        $user = User::factory()->create(['settings' => ['locale' => 'es']]);
+
+        // setLoaded() rather than addLines(): some of these keys end in a period, which addLines() treats as nesting.
+        app('translator')->setLoaded(['*' => ['*' => ['es' => [
+            'QR Codes' => 'Translated title',
+            'Design branded QR codes for links, WiFi, vCards and more.' => 'Translated intro',
+            'Bulk import' => 'Translated import',
+            'Create QR code' => 'Translated create',
+            'No QR codes yet' => 'Translated empty heading',
+            'Create a branded, styled QR code with your logo, colors and a tracked destination.' => 'Translated empty text',
+            'Create your first QR code' => 'Translated first code',
+            ':type QR' => 'Translated QR (:type)',
+            'Wifi' => 'Translated wifi',
+            'Static' => 'Translated static',
+            'Dynamic · :count scans' => 'Translated dynamic, :count',
+            'Edit' => 'Translated edit',
+            'Analytics' => 'Translated analytics',
+            'Delete' => 'Translated delete',
+            'Delete this QR code?' => 'Translated question',
+            'Delete QR code' => 'Translated confirm',
+        ]]]]);
+
+        $this->actingAs($user)->get(route('qr.index'))
+            ->assertOk()
+            ->assertSee('<title>Translated title', false)
+            ->assertSee('Translated title</h1>', false)
+            ->assertSee('Translated intro')
+            ->assertSee('Translated import')
+            ->assertSee('Translated create')
+            ->assertSee('Translated empty heading')
+            ->assertSee('Translated empty text')
+            ->assertSee('Translated first code');
+
+        $link = Link::create([
+            'user_id' => $user->id,
+            'domain_id' => Domain::where('is_default', true)->value('id'),
+            'alias' => 'promo',
+            'long_url' => 'https://example.com/promo',
+            'type' => 'direct',
+            'safety_status' => 'safe',
+            'clicks' => 1234,
+        ]);
+        QrCode::create(['user_id' => $user->id, 'type' => 'wifi', 'content' => 'WIFI:;', 'data' => [], 'design' => []]);
+        QrCode::create(['user_id' => $user->id, 'name' => 'Promo', 'type' => 'link', 'is_dynamic' => true, 'link_id' => $link->id, 'content' => 'x', 'data' => [], 'design' => []]);
+
+        $this->actingAs($user)->get(route('qr.index'))
+            ->assertOk()
+            ->assertSee('Translated QR (Translated wifi)')
+            ->assertSee('Translated static')
+            ->assertSee('Translated dynamic, 1,234')
+            ->assertSee('Translated edit')
+            ->assertSee('title="Translated analytics"', false)
+            ->assertSee('title="Translated delete"', false)
+            ->assertSee('data-confirm="Translated question"', false)
+            ->assertSee('data-confirm-ok="Translated confirm"', false);
+    }
+
     public function test_qr_studio_is_owner_only(): void
     {
         $owner = User::factory()->create();
