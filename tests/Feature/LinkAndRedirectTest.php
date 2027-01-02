@@ -41,6 +41,84 @@ class LinkAndRedirectTest extends TestCase
         ], $attrs));
     }
 
+    public function test_links_index_uses_translations(): void
+    {
+        $user = User::factory()->create(['settings' => ['locale' => 'es']]);
+        $campaign = $user->campaigns()->create(['name' => 'Launch']);
+
+        // setLoaded() rather than addLines(): some of these keys end in a period, which addLines() treats as nesting.
+        app('translator')->setLoaded(['*' => ['*' => ['es' => [
+            'Links' => 'Translated links',
+            'Search links...' => 'Translated search',
+            'All campaigns' => 'Translated all campaigns',
+            'Bulk / import' => 'Translated bulk import',
+            'New link' => 'Translated new link',
+            'Filtered by' => 'Translated filtered by',
+            'Clear' => 'Translated clear',
+            'No links match your filters' => 'Translated no matches',
+            'No links yet' => 'Translated no links',
+            'Try a different search or clear the filters.' => 'Translated try again',
+            'Create your first short link to start tracking clicks.' => 'Translated create first text',
+            'Create a short link' => 'Translated create short link',
+            'Short link' => 'Translated short link',
+            'Destination' => 'Translated destination',
+            'Clicks' => 'Translated clicks',
+            'Status' => 'Translated status',
+            'Active' => 'Translated active',
+            'Copy link' => 'Translated copy link',
+            'QR code' => 'Translated QR code',
+            'Analytics' => 'Translated analytics',
+            'Edit' => 'Translated edit',
+            'Delete' => 'Translated delete',
+            'Delete this link? This cannot be undone.' => 'Translated delete confirm',
+            'Delete link' => 'Translated delete link',
+        ]]]]);
+
+        $this->actingAs($user)->get(route('links.index'))
+            ->assertOk()
+            ->assertSee('<title>Translated links', false)
+            ->assertSee('Translated links</h1>', false)
+            ->assertSee('placeholder="Translated search"', false)
+            ->assertSee('Translated all campaigns')
+            ->assertSee('Translated bulk import')
+            ->assertSee('Translated new link')
+            ->assertSee('Translated no links')
+            ->assertSee('Translated create first text')
+            ->assertSee('Translated create short link');
+
+        Link::create([
+            'user_id' => $user->id,
+            'domain_id' => $this->defaultDomain()->id,
+            'campaign_id' => $campaign->id,
+            'alias' => 'go',
+            'long_url' => 'https://example.com/dest',
+            'type' => 'direct',
+            'safety_status' => 'safe',
+        ]);
+
+        $this->actingAs($user)->get(route('links.index', ['campaign' => $campaign->id]))
+            ->assertOk()
+            ->assertSee('Translated filtered by')
+            ->assertSee('Translated clear')
+            ->assertSee('Translated short link')
+            ->assertSee('Translated destination')
+            ->assertSee('Translated clicks')
+            ->assertSee('Translated status')
+            ->assertSee('Translated active')
+            ->assertSee('title="Translated copy link"', false)
+            ->assertSee('title="Translated QR code"', false)
+            ->assertSee('title="Translated analytics"', false)
+            ->assertSee('title="Translated edit"', false)
+            ->assertSee('title="Translated delete"', false)
+            ->assertSee('data-confirm="Translated delete confirm"', false)
+            ->assertSee('data-confirm-ok="Translated delete link"', false);
+
+        $this->actingAs($user)->get(route('links.index', ['q' => 'no-such-link']))
+            ->assertOk()
+            ->assertSee('Translated no matches')
+            ->assertSee('Translated try again');
+    }
+
     public function test_user_can_create_a_link_with_custom_alias(): void
     {
         $user = User::factory()->create();
