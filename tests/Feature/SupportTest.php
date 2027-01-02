@@ -106,6 +106,45 @@ class SupportTest extends TestCase
             ->assertSee('Translated submit button');
     }
 
+    public function test_support_show_uses_translations(): void
+    {
+        $this->freezeTime();
+        $user = User::factory()->create(['settings' => ['locale' => 'es']]);
+        $ticket = $user->tickets()->create([
+            'subject' => 'Bulk export', 'status' => 'open', 'category' => 'feature',
+        ]);
+        $ticket->forceFill(['created_at' => now()->subHours(2)])->save();
+
+        // setLoaded() rather than addLines(): some of these keys end in a period, which addLines() treats as nesting.
+        app('translator')->setLoaded(['*' => ['*' => ['es' => [
+            'Ticket #:id' => 'Translated ticket #:id',
+            'All tickets' => 'Translated all tickets',
+            'Feature request' => 'Translated feature request',
+            'opened :time' => ':time translated opened',
+            'This ticket is closed. Replying will reopen it.' => 'Translated closed notice',
+            'Write a reply...' => 'Translated reply placeholder',
+            'Close ticket' => 'Translated close ticket',
+            'Send reply' => 'Translated send reply',
+        ]]]]);
+
+        $this->actingAs($user)->get(route('support.show', $ticket))
+            ->assertOk()
+            ->assertSee("<title>Translated ticket #{$ticket->id}", false)
+            ->assertSee("Translated ticket #{$ticket->id}</h1>", false)
+            ->assertSee('Translated all tickets')
+            ->assertSee('Translated feature request · hace 2 horas translated opened')
+            ->assertSee('placeholder="Translated reply placeholder"', false)
+            ->assertSee('Translated close ticket')
+            ->assertSee('Translated send reply');
+
+        $ticket->update(['status' => 'closed']);
+
+        $this->actingAs($user)->get(route('support.show', $ticket))
+            ->assertOk()
+            ->assertSee('Translated closed notice')
+            ->assertDontSee('Translated close ticket');
+    }
+
     public function test_user_can_open_a_ticket(): void
     {
         $user = User::factory()->create();
